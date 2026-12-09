@@ -1,5 +1,5 @@
 // Demo Shop: a small local shop for the test suite to run against.
-// Start with `npm run shop`. Port: SHOP_PORT (default 3210).
+// Start with `npm run shop`. Port: SHOP_PORT (default 3917).
 // Database file: SHOP_DB_PATH (default demo-shop/.data/shop.db), reset on start.
 import { createServer } from 'node:http';
 import { resolve } from 'node:path';
@@ -58,7 +58,7 @@ export function createShop(db) {
   });
 }
 
-const port = Number(process.env.SHOP_PORT ?? 3210);
+const port = Number(process.env.SHOP_PORT ?? 3917);
 const dbPath = resolve(process.env.SHOP_DB_PATH ?? 'demo-shop/.data/shop.db');
 const host = process.env.SHOP_HOST ?? '127.0.0.1';
 

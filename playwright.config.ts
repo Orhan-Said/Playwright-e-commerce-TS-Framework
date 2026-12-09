@@ -1,95 +1,63 @@
 import { defineConfig, devices } from '@playwright/test';
-require('dotenv').config();
-const xrayOptions = {
-  // Whether to add <properties> with all annotations; default is false
-  embedAnnotationsAsProperties: true,
+import dotenv from 'dotenv';
+import { resolveEnvironment } from './Helpers/environment';
 
-  // By default, annotation is reported as <property name='' value=''>.
-  // These annotations are reported as <property name=''>value</property>.
-  textContentAnnotations: ['test_description'],
+// .env wins; .env.example fills in anything not set, so a fresh clone runs.
+dotenv.config({ path: ['.env', '.env.example'], quiet: true });
 
-  // This will create a "testrun_evidence" property that contains all attachments. Each attachment is added as an inner <item> element.
-  // Disables [[ATTACHMENT|path]] in the <system-out>.
-  embedAttachmentsAsProperty: 'testrun_evidence',
-
-  // Where to put the report.
-  outputFile: './xray-report.xml'
-};
-
-const prefix = () => {
-  switch (process.env.ENV) {
-    case 'prod':
-      return 'www';
-    case 'test':
-      return '';
-    default:
-      throw new Error(
-        `Environment: ${process.env.ENV} not implemented in switch case.`
-      );
-  }
-};
-
-export const BASE_URL = `https://${prefix}.evershop.${process.env.DOMAIN}`;
+const environment = resolveEnvironment();
+const isCI = Boolean(process.env.CI);
+const isMobile = process.env.IS_MOBILE === 'true';
+const slowMo = Number(process.env.SLOW_MO || 0);
 
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
-  forbidOnly: process.env.CI === 'true',
-  retries: process.env.CI === 'true' ? 2 : 1,
-  workers: process.env.CI === 'true' ? 1 : 1,
+  forbidOnly: isCI,
+  retries: isCI ? 1 : 0,
+  // Playwright's default is half the logical cores. GitHub's Linux runners have 4.
+  workers: isCI ? 4 : undefined,
+  timeout: 30_000,
+  expect: { timeout: 5_000 },
   reporter: [
+    [isCI ? 'github' : 'list'],
     ['html', { open: 'never' }],
-    ['junit'],
-    ['./Helpers/TestRunLogger.ts'],
-    ['@xray-app/playwright-junit-reporter', xrayOptions]
+    ['junit', { outputFile: 'test-results/junit.xml' }],
+    ['./Helpers/TestRunLogger.ts']
   ],
-  timeout: 3 * 60 * 1000,
-  expect: {
-    timeout: 60 * 1000
-  },
-
   use: {
-    baseURL: BASE_URL,
-    trace: 'retry-with-trace',
-    video: 'on',
-    screenshot: { mode: 'only-on-failure', fullPage: true },
-    launchOptions: {
-      headless: process.env.CI === 'true'
-    }
+    baseURL: environment.baseURL,
+    trace: isCI ? 'on-first-retry' : 'retain-on-failure',
+    screenshot: 'only-on-failure',
+    video: isCI ? 'retain-on-failure' : 'off',
+    launchOptions: { slowMo }
   },
-  projects:
-    process.env.IS_MOBILE === 'true'
-      ? [
-          /* Mobile viewports. */
-          {
-            name: 'Mobile Chrome',
-            use: { ...devices['Pixel 5'] }
+  webServer: environment.startsLocalShop
+    ? {
+        command: 'node demo-shop/server.js',
+        url: `${environment.baseURL}/api/health`,
+        reuseExistingServer: !isCI,
+        env: { SHOP_PORT: String(environment.shopPort) },
+        stdout: 'ignore',
+        stderr: 'pipe'
+      }
+    : undefined,
+  projects: [
+    { name: 'unit', testDir: './e2e/unit' },
+    { name: 'api', testDir: './e2e/api' },
+    isMobile
+      ? {
+          name: 'Mobile Chrome',
+          testDir: './e2e/ui',
+          use: { ...devices['Pixel 5'] }
+        }
+      : {
+          name: 'chromium',
+          testDir: './e2e/ui',
+          use: {
+            ...devices['Desktop Chrome'],
+            viewport: { width: 1440, height: 900 }
           }
-          // {
-          //   name: 'Mobile Safari',
-          //   use: { ...devices['iPhone 12'] }
-          // }
-        ]
-      : [
-          /* Desktop viewports. */
-          {
-            name: 'chromium',
-            use: {
-              ...devices['Desktop Chrome'],
-              viewport: { width: 1900, height: 900 }
-            }
-          }
-          // {
-          //   name: 'Google Chrome',
-          //   use: { ...devices['Desktop Chrome'], channel: 'chrome', viewport: { width: 1900, height: 900 } } // or 'chrome-beta'
-          // }
-          // {
-          //   name: 'firefox',
-          //   use: { ...devices['Desktop Firefox'], viewport: { width: 1900, height: 900 } }
-          // },
-          // {
-          //   name: 'webkit',
-          //   use: { ...devices['Desktop Safari'], viewport: { width: 1900, height: 900 } }
-          // }
-        ]
+        }
+  ]
 });
