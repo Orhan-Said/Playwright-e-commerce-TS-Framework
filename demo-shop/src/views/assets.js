@@ -49,7 +49,13 @@ fieldset { border: 1px solid #ddd; border-radius: 8px; margin: 0 0 12px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .site-footer { padding: 20px; border-top: 1px solid #e3e3dc; text-align: center; color: #555; font-size: 14px; }
 .card-icons { display: flex; gap: 8px; justify-content: center; list-style: none; padding: 0; }
-@media (max-width: 700px) { .two-col { grid-template-columns: 1fr; } .categories { flex-basis: 100%; order: 3; } }
+@media (max-width: 700px) {
+  .two-col { grid-template-columns: 1fr; }
+  .categories { flex-basis: 100%; order: 3; }
+  .cart-table thead { display: none; }
+  .cart-table tr { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 10px 0; border-bottom: 1px solid #e3e3dc; }
+  .cart-table td { border: 0; padding: 2px 0; }
+}
 `;
 
 export const SITE_JS = `
