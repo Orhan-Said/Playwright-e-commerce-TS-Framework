@@ -1,207 +1,137 @@
-import { creditCardOffsetType, timeOffsetType } from '../EnumsAndDatatypes/enums';
+// Date helpers for time-dependent test data. Months in output are 1 to 12.
+import { creditCardOffsetType, timeOffsetType } from '@datatypes/enums';
 
-const date: Date = new Date();
-/**
- * Custom Methot to get current system Date Object.
- * @returns Date Object.
- */
-export const getDate = (): Date => {
-  return date;
-};
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December'
+] as const;
 
-/**
- * Custom Method to get month name as a string.
- * @param $date Date object to get current month from. Default value is current system date.
- * @param Format accepts 'Full' | 'Mmm' values. 'Full' is default value
- * @returns String name of month 'January' | 'Jan'
- */
+const pad2 = (value: number): string => String(value).padStart(2, '0');
+
+const daysInMonth = (year: number, monthIndex: number): number =>
+  new Date(year, monthIndex + 1, 0).getDate();
+
+/** The current date and time. A new Date on every call. */
+export const getDate = (): Date => new Date();
+
+/** The month name: 'December', or 'Dec' when abbreviated. */
 export const getMonthAsString = (
-  abbreviated: boolean = true,
-  $date: Date = date
+  abbreviated = true,
+  date: Date = getDate()
 ): string => {
-  let mon: string;
-  switch ($date.getMonth()) {
-    case 0:
-      mon = 'January';
-      break;
-
-    case 1:
-      mon = 'February';
-      break;
-
-    case 2:
-      mon = 'March';
-      break;
-
-    case 3:
-      mon = 'April';
-      break;
-
-    case 4:
-      mon = 'May ';
-      break;
-
-    case 5:
-      mon = 'June';
-      break;
-
-    case 6:
-      mon = 'July';
-      break;
-
-    case 7:
-      mon = 'August';
-      break;
-
-    case 8:
-      mon = 'September';
-      break;
-
-    case 9:
-      mon = 'October';
-      break;
-
-    case 10:
-      mon = 'November';
-      break;
-
-    case 11:
-      mon = 'December';
-      break;
-
-    default:
-      throw new Error(`Month can't be: ${$date.getMonth() + 1} System Error.`);
-  }
-  return abbreviated ? (mon.length > 3 ? mon.substring(0, 3) : mon) : mon;
+  const name = MONTHS[date.getMonth()];
+  return abbreviated ? name.slice(0, 3) : name;
 };
 
 /**
- * Custom Method to return Date object, offset by set ammount of Minutes, Hours, Days, Months or Years from current system date.
- * @param $timeOffsetType Enum timeOffsetType.
- * @param offset Number of Minutes, Hours, Days, Months or Years to offset.
- * @returns Offset Date object.
+ * Adds whole months, keeping the day where the target month allows it.
+ * 31 January plus one month is 28 (or 29) February, not 3 March.
  */
+function addMonths(date: Date, months: number): Date {
+  const result = new Date(date.getTime());
+  result.setDate(1);
+  result.setMonth(result.getMonth() + months);
+  const day = Math.min(
+    date.getDate(),
+    daysInMonth(result.getFullYear(), result.getMonth())
+  );
+  result.setDate(day);
+  return result;
+}
+
+/** A new Date offset from `from` (default now). Negative offsets go back in time. */
 export const getOffsetDate = (
-  $timeOffsetType: timeOffsetType,
-  offset: number
+  offsetType: timeOffsetType,
+  offset: number,
+  from: Date = getDate()
 ): Date => {
-  let offsetDate = new Date();
-  switch ($timeOffsetType) {
+  const result = new Date(from.getTime());
+  switch (offsetType) {
     case timeOffsetType.year:
-      offsetDate.setFullYear(offsetDate.getFullYear() + offset);
-      return offsetDate;
+      return addMonths(from, offset * 12);
     case timeOffsetType.month:
-      offsetDate.setMonth(offsetDate.getMonth() + offset);
-      return offsetDate;
+      return addMonths(from, offset);
     case timeOffsetType.day:
-      offsetDate.setDate(offsetDate.getDate() + offset);
-      return offsetDate;
+      result.setDate(result.getDate() + offset);
+      return result;
     case timeOffsetType.hour:
-      offsetDate.setHours(offsetDate.getHours() + offset);
-      return offsetDate;
+      result.setHours(result.getHours() + offset);
+      return result;
     case timeOffsetType.minute:
-      offsetDate.setMinutes(offsetDate.getMinutes() + offset);
-      return offsetDate;
+      result.setMinutes(result.getMinutes() + offset);
+      return result;
     default:
-      throw new Error(`Type: ${$timeOffsetType} is not declared in switch case.`);
+      throw new Error(`Unknown offset type: ${String(offsetType)}`);
   }
 };
 
-/**
- * Custom Method to return Last day of a month set in Date object.
- * @param $date Date object to get a last day of the month from. Default value is current system time.
- * @returns String in DD format
- * @example "29".
- */
-export const getLastDayOfMonth = ($date: Date = date): string => {
-  if ($date.getMonth() === 11) {
-    return '31';
-  }
-  const $day: number = new Date(
-    $date.getFullYear(),
-    $date.getMonth() + 1,
-    0
-  ).getDate();
-  return `${$day}`;
-};
+/** The last day of the date's month as text: '31', '30', '29' or '28'. */
+export const getLastDayOfMonth = (date: Date = getDate()): string =>
+  String(daysInMonth(date.getFullYear(), date.getMonth()));
 
 /**
- * Custom Method to return {month:string, year:string} object, offset by set ammount of Months or Years from current system date.
- * @param $creditCardExpirationDateOffsetType Enum creditCardOffsetType.
- * @param offset Number of Months or Years to offset.
- * @returns Offset Date object.
+ * A card expiry offset from `from` (default now), as two-digit strings.
+ * From December 2026, one month ahead gives { month: '01', year: '27' }.
  */
 export const getCreditCardExpirationDate = (
-  $creditCardExpirationDateOffsetType: creditCardOffsetType,
-  offset: number
-) => {
-  switch ($creditCardExpirationDateOffsetType) {
-    case creditCardOffsetType.year:
-      return {
-        year: normalizeDate(date.getFullYear() + offset).substring(2),
-        month: normalizeDate(date.getMonth())
-      };
-    case creditCardOffsetType.month:
-      return {
-        year: normalizeDate(date.getFullYear()).substring(2),
-        month: normalizeDate(date.getMonth() + offset)
-      };
-    default:
-      throw new Error(
-        `Type: ${$creditCardExpirationDateOffsetType} is not declared in switch case.`
-      );
-  }
+  offsetType: creditCardOffsetType,
+  offset: number,
+  from: Date = getDate()
+): { readonly month: string; readonly year: string } => {
+  const months = offsetType === creditCardOffsetType.year ? offset * 12 : offset;
+  const expiry = addMonths(
+    new Date(from.getFullYear(), from.getMonth(), 1),
+    months
+  );
+  return {
+    month: pad2(expiry.getMonth() + 1),
+    year: pad2(expiry.getFullYear() % 100)
+  };
 };
 
-const normalizeDate = (value: number) => {
-  return value < 10 ? `0${value}` : String(value);
-};
+export type DateFormat =
+  | 'mm/dd/yyyy'
+  | 'dd/mm/yyyy'
+  | 'm-d-yyyy'
+  | 'd-m-yyyy'
+  | 'mmddyyyy'
+  | 'ddmmyyyy'
+  | 'mdyyyy'
+  | 'dmyyyy';
 
-export const stringifyDate = (
-  d: Date,
-  format:
-    | 'mm/dd/yyyy'
-    | 'dd/mm/yyyy'
-    | 'm-d-yyyy'
-    | 'd-m-yyyy'
-    | 'mmddyyyy'
-    | 'ddmmyyyy'
-    | 'mdyyyy'
-    | 'dmyyyy'
-) => {
+/** Formats a date. 9 December 2026 as 'mm/dd/yyyy' is '12/09/2026'. */
+export const stringifyDate = (date: Date, format: DateFormat): string => {
+  const d = date.getDate();
+  const m = date.getMonth() + 1;
+  const y = date.getFullYear();
   switch (format) {
-    case 'dd/mm/yyyy':
-      return `${normalizeDate(d.getDate())}/${normalizeDate(
-        d.getMonth()
-      )}/${d.getFullYear()}`;
     case 'mm/dd/yyyy':
-      return `${normalizeDate(d.getMonth())}/${normalizeDate(
-        d.getDate()
-      )}/${d.getFullYear()}`;
-    case 'ddmmyyyy':
-      return `${normalizeDate(d.getDate())}${normalizeDate(
-        d.getMonth()
-      )}${d.getFullYear()}`;
-    case 'mmddyyyy':
-      return `${normalizeDate(d.getMonth())}${normalizeDate(
-        d.getDate()
-      )}${d.getFullYear()}`;
-    case 'd-m-yyyy':
-      return `${d.getDate()}-${d.getMonth()}-${d.getFullYear()}`;
+      return `${pad2(m)}/${pad2(d)}/${y}`;
+    case 'dd/mm/yyyy':
+      return `${pad2(d)}/${pad2(m)}/${y}`;
     case 'm-d-yyyy':
-      return `${d.getMonth()}-${d.getDate()}-${d.getFullYear()}`;
-    case 'dmyyyy':
-      return `${d.getDate()}${d.getMonth()}${d.getFullYear()}`;
+      return `${m}-${d}-${y}`;
+    case 'd-m-yyyy':
+      return `${d}-${m}-${y}`;
+    case 'mmddyyyy':
+      return `${pad2(m)}${pad2(d)}${y}`;
+    case 'ddmmyyyy':
+      return `${pad2(d)}${pad2(m)}${y}`;
     case 'mdyyyy':
-      return `${d.getMonth()}${d.getDate()}${d.getFullYear()}`;
+      return `${m}${d}${y}`;
+    case 'dmyyyy':
+      return `${d}${m}${y}`;
     default:
-      throw new Error(`"${format}" is not a valid date format`);
+      throw new Error(`"${String(format)}" is not a supported date format`);
   }
 };
-
-/*
-These functions provide a wide range of functionalities for working with dates, 
-such as getting month names, offsetting dates, getting the last day of the month, 
-formatting dates, and more. 
-They offer flexibility in manipulating and formatting dates according to different requirements.
-*/

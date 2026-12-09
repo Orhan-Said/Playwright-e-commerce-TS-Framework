@@ -1,106 +1,67 @@
-import fs from 'fs';
-import type { Locator, Page } from '@playwright/test';
-import { BrowserContext, expect } from '@playwright/test';
-import { aesDecrypt } from './Encription';
+// Base class for page objects: shared browser actions with clear failures.
+import { readFile } from 'node:fs/promises';
+import type { BrowserContext, Locator, Page } from '@playwright/test';
+
+export interface EnterValueOptions {
+  /** Press Enter after the value is in. Default false. */
+  readonly pressEnter?: boolean;
+  /** Type one key at a time with this delay. Default 0, which fills the field at once. */
+  readonly delayMs?: number;
+}
 
 export class WebActionsHelper {
-  protected page: Page;
-  protected context: BrowserContext;
+  constructor(
+    protected readonly page: Page,
+    protected readonly context: BrowserContext
+  ) {}
 
-  /**
-   *  Initializes the `page` and `context` properties with the provided `page` and `context` objects, representing a page and its browser context, respectively.
-   * @param page
-   * @param context
-   */
-  constructor(page: Page, context: BrowserContext) {
-    this.page = page;
-    this.context = context;
-  }
-
-  /**
-   * An asynchronous method that decrypts a password using the `aesDecrypt` function. The password is fetched from the environment variable (`process.env.PREDEFINED_USER_PASSWORD`).
-   */
-  async decryptPassword(): Promise<string> {
-    return await aesDecrypt(process.env.PREDEFINED_USER_PASSWORD);
-  }
-
-  /**
-   * An asynchronous method that waits for a specified amount of time.
-   * @param time Execution delay in milliseconds.
-   */
-  async wait(time: number): Promise<void> {
-    return await new Promise(function (resolve) {
-      setTimeout(resolve, time);
-    });
-  }
-
-  /**
-   * An asynchronous method that reads the content of a text file given its file path.
-   * @param filePath
-   * @returns
-   */
+  /** Reads a text file, for example a fixture with values to type. */
   async readValuesFromTextFile(filePath: string): Promise<string> {
-    return fs.readFileSync(`${filePath}`, `utf-8`);
+    return readFile(filePath, 'utf-8');
   }
 
-  /**
-   * An asynchronous method that navigates the browser page to the previous page.
-   */
-  async goBack() {
+  async goBack(): Promise<void> {
     await this.page.goBack();
   }
 
   /**
-   * An asynchronous method that waits until the network becomes idle.
+   * Clicks the element, or its nth match (0 is the first). Playwright waits for the
+   * element to be visible, stable and enabled. An nth past the last match throws
+   * instead of clicking something else.
    */
-  async waitForNetworkIdle() {
-    await this.page.waitForLoadState('networkidle');
+  protected async click(element: Locator, nth?: number): Promise<void> {
+    const target =
+      nth === undefined ? element : await this.nthMatch(element, nth);
+    await target.click();
   }
 
-  /**
-   * A protected asynchronous method used internally for clicking on an element.
-     - It handles scenarios where the specified occurrence does not exist by clicking on the first occurrence and logging a message.
-   * @param element Web element to click on.
-   * @param nth It optionally takes a parameter `nth`, indicating which occurrence of the element to click if there are multiple occurrences.
-   */
-  protected async click(element: Locator, nth?: number) {
-    if (nth) {
-      if ((await element.count()) >= nth) {
-        element = await element.nth(nth);
-      } else {
-        console.log(
-          `Element count is less than: ${nth}.\nClicking on first element.`
-        );
-        element = await element.first();
-      }
-    }
-    await element.waitFor({ state: 'visible' });
-    await element.click();
-  }
-
-  /**
-   * A protected asynchronous method used internally for entering a value into an element, like input field.
-     - It waits for the element to be visible, then simulates typing the provided value into the element with a delay between each character.
-   * @param element Element to type to
-   * @param value value to type.
-   * @param clickEnter optional, it pressing the 'Enter' key after finished typing sent value. Defaults to false.
-   */
+  /** Clears the field and enters the value. */
   protected async enterValue(
     element: Locator,
     value: string,
-    clickEnter: boolean = false
-  ) {
-    await element.waitFor({ state: 'visible' });
-    await element.pressSequentially(value, {
-      delay: 100,
-      noWaitAfter: false
-    });
-    clickEnter ? await element.press('Enter', { delay: 100 }) : null;
+    options: EnterValueOptions = {}
+  ): Promise<void> {
+    const { pressEnter = false, delayMs = 0 } = options;
+    if (delayMs > 0) {
+      await element.clear();
+      await element.pressSequentially(value, { delay: delayMs });
+    } else {
+      await element.fill(value);
+    }
+    if (pressEnter) await element.press('Enter');
+  }
+
+  private async nthMatch(element: Locator, nth: number): Promise<Locator> {
+    if (!Number.isInteger(nth) || nth < 0) {
+      throw new RangeError(`nth must be a whole number from 0. Got ${nth}.`);
+    }
+    await element.first().waitFor();
+    const count = await element.count();
+    if (nth >= count) {
+      throw new RangeError(
+        `Cannot use match ${nth} of ${element.toString()}: there are ${count} matches.`
+      );
+    }
+    return element.nth(nth);
   }
 }
-
-/*
-This class provides a set of helper methods to perform common actions on a web page, 
-such as navigation, interaction with elements, waiting for certain conditions, and reading data from files. 
-These methods are designed to be used within the context of a Playwright script for browser automation.
-*/
