@@ -1,47 +1,36 @@
-import { WebActionsHelper } from '@helpers/WebActionsHelper';
-import { Page, BrowserContext, Locator } from 'playwright';
-import { expect } from 'playwright/test';
-import { Footer } from './SharedModules/Footer';
-import { Header } from './SharedModules/Header';
+import {
+  expect,
+  type BrowserContext,
+  type Locator,
+  type Page
+} from '@playwright/test';
+import { BasePage } from './BasePage';
 
-export class HomePage extends WebActionsHelper {
-  constructor(_page: Page, _context: BrowserContext) {
-    super(_page, _context);
+export class HomePage extends BasePage {
+  protected readonly URL = '/';
+  protected readonly TITLE = 'Home';
+
+  private readonly heading: Locator;
+  private readonly productLinks: Locator;
+
+  constructor(page: Page, context: BrowserContext) {
+    super(page, context);
+    this.heading = page.getByRole('heading', { level: 1 });
+    this.productLinks = page
+      .getByRole('list', { name: 'Products' })
+      .getByRole('link');
   }
 
-  private URL = '';
-  private TITLE = '';
-  readonly inHeader: Header = new Header(this.page, this.context);
-  readonly inFooter: Footer = new Footer(this.page, this.context);
-
-  //LOCATORS ===============================================================
-  private ELEMENT: Locator = this.page.locator('');
-
-  //ACTIONS ================================================================
-  /**
-   * Navigates to the home page with the URL specified in the `URL` property.
-   */
   async navigateToHomePage(): Promise<void> {
-    await this.page.goto(this.URL);
+    await this.open();
   }
 
-  /**
-   * Asserts that the current URL matches the URL specified in the `URL` property.
-   */
-  async assertUrl(): Promise<void> {
-    await expect(this.page).toHaveURL(this.URL);
+  async assertLoaded(): Promise<void> {
+    await expect(this.heading).toHaveText('Demo Shop');
+    await expect(this.productLinks).toHaveCount(8);
   }
 
-  /**
-   * Asserts that the current page title matches the title specified in the `TITLE` property.
-   */
-  async assertTitle(): Promise<void> {
-    await expect(this.page).toHaveTitle(this.TITLE);
+  async openProduct(name: string): Promise<void> {
+    await this.click(this.productLinks.filter({ hasText: name }));
   }
 }
-/**
- * This TypeScript class extends `WebActionsHelper` and represents a page object for a page in a web application.
- * Inherits functionalities from the `WebActionsHelper` class, enabling it to utilize methods such as `decryptPassword`, `wait`, `readValuesFromTextFile`, etc., for performing web actions.
- * Overall, this class encapsulates the functionalities and properties related to the page of the web application, including navigation, assertion of URL and title,
- * and interaction with header and footer components.
- */

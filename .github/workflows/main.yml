@@ -1,52 +1,52 @@
 name: Playwright Tests
+
 on:
-  schedule:
-    - cron: '30 5 * * 1-5'
-  push:
-    branches: [main, master]
   pull_request:
-    branches: [main, master]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
-    timeout-minutes: 180
     runs-on: ubuntu-latest
-
-    strategy:
-      matrix:
-        node-version: [18.x]
-
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-node@v3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: ${{ matrix.node-version }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
       - name: Install dependencies
-        run: npm i
+        run: npm ci
 
-      - name: Install Playwright Browsers
-        run: npx playwright install --with-deps
+      - name: Lint
+        run: npm run lint
 
-      - name: Show tests
-        run: npx playwright test --list
+      - name: Typecheck
+        run: npm run typecheck
 
-      - name: Run Playwright tests
-        continue-on-error: true
-        run: CI=true PLAYWRIGHT_JUNIT_OUTPUT_NAME=xray-report.xml SECRET=${{secrets.ENCRYPTION_SECRET}} npx playwright test  --reporter=junit
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
 
-      # - name: Upload Playwright report to artifacts
-      #   uses: actions/upload-artifact@v3
-      #   if: always()
-      #   with:
-      #     name: playwright-report
-      #     path: playwright-report/
-      #     retention-days: 31
+      # Starts demo-shop/ through the config's webServer. No secrets needed:
+      # the demo values come from .env.example.
+      - name: Run tests against the local demo shop
+        run: npx playwright test
 
-      # - name: Authenticate with Xray
-      #   run: |
-      #     cat cloud_auth.json  | sed s/CLIENT_ID/${{ secrets.XRAYCLOUD_CLIENT_ID }}/g | sed s/CLIENT_SECRET/${{ secrets.XRAYCLOUD_CLIENT_SECRET }}/g > cloud_auth.json
-      #     echo token=$(curl -H "Content-Type: application/json" -X POST --data @"cloud_auth.json" ${{ secrets.XRAYCLOUD_BASE_URL }}/api/v1/authenticate| tr -d '"') >> $GITHUB_ENV
-
-      # - name: Import results to Xray (cloud)
-      #   run: |
-      #     curl -H "Content-Type: text/xml" -X POST -H "Authorization: Bearer ${{ env.token }}"  --data @"xray-report.xml" "${{ secrets.XRAYCLOUD_BASE_URL }}/api/v2/import/execution/junit?projectKey=${{ secrets.JIRACLOUD_PROJECT_KEY }}&testPlanKey=${{ secrets.XRAYCLOUD_TEST_PLAN_KEY }}"
+      - name: Upload HTML report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14

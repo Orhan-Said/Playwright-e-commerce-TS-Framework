@@ -35,3 +35,15 @@ html-report.zip/
 StorageStates/*
 xray-report.xml
 */StorageStates/*
+
+# Local environment and credentials (copy .env.example to .env)
+.env
+.env.*
+!.env.example
+cloud_auth.json
+
+# Demo shop database, rebuilt from the seed on every start
+demo-shop/.data/
+
+# Timing runs
+timings/

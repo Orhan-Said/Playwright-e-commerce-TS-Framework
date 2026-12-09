@@ -1,31 +1,27 @@
+import {
+  expect,
+  type BrowserContext,
+  type Locator,
+  type Page
+} from '@playwright/test';
 import { WebActionsHelper } from '@helpers/WebActionsHelper';
-import { Page, BrowserContext, Locator } from 'playwright';
-import { Header } from './Header';
 
 export class Footer extends WebActionsHelper {
-  constructor(_page: Page, _context: BrowserContext) {
-    super(_page, _context);
+  private readonly cardIcons: Locator;
+
+  constructor(page: Page, context: BrowserContext) {
+    super(page, context);
+    this.cardIcons = page
+      .getByRole('contentinfo')
+      .getByRole('list', { name: 'Accepted cards' })
+      .getByRole('img');
   }
 
-  //LOCATORS ===============================================================
-  private visaIcon: Locator = this.page
-    .locator('.card-icons')
-    .locator('svg[aria-labelledby="pi-visa"]');
-  private masterCardIcon: Locator = this.page
-    .locator('.card-icons')
-    .locator('svg[aria-labelledby="pi-master"]');
-  private payPalIcon: Locator = this.page
-    .locator('.card-icons')
-    .locator('svg[aria-labelledby="pi-paypal"]');
-
-  //ACTIONS ================================================================
-  async clickOnVisaIcon() {
-    await this.click(this.visaIcon);
-  }
-  async clickOnaMsterCardIcon() {
-    await this.click(this.masterCardIcon);
-  }
-  async clickOnPayPalIcon() {
-    await this.click(this.payPalIcon);
+  /** Checks the footer shows exactly these card brands, in this order. */
+  async assertAcceptedCards(names: readonly string[]): Promise<void> {
+    await expect(this.cardIcons).toHaveCount(names.length);
+    for (const [index, name] of names.entries()) {
+      await expect(this.cardIcons.nth(index)).toHaveAccessibleName(name);
+    }
   }
 }

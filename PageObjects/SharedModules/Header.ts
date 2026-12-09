@@ -1,53 +1,102 @@
+import {
+  expect,
+  type BrowserContext,
+  type Locator,
+  type Page
+} from '@playwright/test';
 import { WebActionsHelper } from '@helpers/WebActionsHelper';
-import { BrowserContext, Locator, Page } from '@playwright/test';
 
 export class Header extends WebActionsHelper {
-  constructor(_page: Page, _context: BrowserContext) {
-    super(_page, _context);
+  private readonly logoIcon: Locator;
+  private readonly searchIcon: Locator;
+  private readonly searchInputField: Locator;
+  private readonly searchModalCloseIcon: Locator;
+  private readonly shopBagIcon: Locator;
+  private readonly cartCount: Locator;
+  private readonly signInLink: Locator;
+  private readonly accountLink: Locator;
+  private readonly categories: Locator;
+
+  constructor(page: Page, context: BrowserContext) {
+    super(page, context);
+    const header = page.getByRole('banner');
+    this.logoIcon = header.getByRole('link', { name: 'Demo Shop home' });
+    this.searchIcon = header.getByRole('button', { name: 'Open search' });
+    this.searchInputField = header.getByRole('searchbox', {
+      name: 'Search products'
+    });
+    this.searchModalCloseIcon = header.getByRole('button', {
+      name: 'Close search'
+    });
+    this.shopBagIcon = header.getByRole('link', { name: /^Cart, \d+ items?$/ });
+    this.cartCount = header.locator('.cart-count');
+    this.signInLink = header.getByRole('link', { name: 'Sign in', exact: true });
+    this.accountLink = header.getByRole('link', { name: 'Account', exact: true });
+    this.categories = header.getByRole('navigation', { name: 'Categories' });
   }
 
-  //LOCATORS ===============================================================
-  private logoIcon: Locator = this.page.locator('.logo-icon');
-  private searchIcon: Locator = this.page.locator('.search-icon');
-  private shopBagIcon: Locator = this.page.locator('a[href="/cart"]');
-  private userIcon: Locator = this.page.locator('a[href="/account/login"]');
-  private menPLPLink: Locator = this.page.getByRole('link', {
-    name: 'Men',
-    exact: true
-  });
-  private womenPLPLink: Locator = this.page.getByRole('link', {
-    name: 'Women',
-    exact: true
-  });
-  private searchInputField: Locator = this.page.getByPlaceholder('Search');
-  private searchModalCloseIcon: Locator = this.page.locator('.close-icon');
-
-  //ACTIONS ================================================================
-  async clickOnLogoIcon() {
+  async clickOnLogoIcon(): Promise<void> {
     await this.click(this.logoIcon);
   }
-  async clickOnSearchIcon() {
+
+  async clickOnSearchIcon(): Promise<void> {
     await this.click(this.searchIcon);
   }
-  async clickOnShopBagIcon() {
+
+  async setValueToSearchInputField(value: string, delayMs = 0): Promise<void> {
+    await this.enterValue(this.searchInputField, value, {
+      pressEnter: true,
+      delayMs
+    });
+  }
+
+  async clickOnSearchModalCloseIcon(): Promise<void> {
+    await this.click(this.searchModalCloseIcon);
+  }
+
+  /** Opens the search box, types the term and submits it. */
+  async searchFor(term: string, delayMs = 0): Promise<void> {
+    await this.clickOnSearchIcon();
+    await this.setValueToSearchInputField(term, delayMs);
+  }
+
+  async assertSearchBoxHidden(): Promise<void> {
+    await expect(this.searchInputField).toBeHidden();
+  }
+
+  async clickOnShopBagIcon(): Promise<void> {
     await this.click(this.shopBagIcon);
   }
-  async clickOnUserIcon() {
-    await this.click(this.userIcon);
+
+  async clickOnUserIcon(): Promise<void> {
+    await this.click(this.signInLink.or(this.accountLink));
   }
-  async clickOnMenPLPLink() {
-    await this.click(this.menPLPLink);
+
+  async clickOnCategoryLink(
+    name: 'Men' | 'Women' | 'Accessories'
+  ): Promise<void> {
+    await this.click(this.categories.getByRole('link', { name, exact: true }));
   }
-  async clickOnWomenPLPLink() {
-    await this.click(this.womenPLPLink);
+
+  async clickOnMenPLPLink(): Promise<void> {
+    await this.clickOnCategoryLink('Men');
   }
-  async clickOnSearchInputField() {
-    await this.click(this.searchInputField);
+
+  async clickOnWomenPLPLink(): Promise<void> {
+    await this.clickOnCategoryLink('Women');
   }
-  async setValueToSearchInputField(value: string) {
-    await this.enterValue(this.searchInputField, value, true);
+
+  async assertCartCount(count: number): Promise<void> {
+    await expect(this.cartCount).toHaveText(String(count));
   }
-  async clickOnSearchModalCloseIcon() {
-    await this.click(this.searchModalCloseIcon);
+
+  async assertSignedIn(): Promise<void> {
+    await expect(this.accountLink).toBeVisible();
+    await expect(this.signInLink).toBeHidden();
+  }
+
+  async assertSignedOut(): Promise<void> {
+    await expect(this.signInLink).toBeVisible();
+    await expect(this.accountLink).toBeHidden();
   }
 }

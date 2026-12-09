@@ -1,31 +1,44 @@
 {
-  "name": "playwright_automation_framework",
-  "version": "1.0.0",
-  "description": "Playwright Test Automation Framework designed for comprehensive UI and API testing of e-commerce web applications.",
+  "name": "playwright-ecommerce-ts-framework",
+  "version": "2.0.0",
+  "description": "Playwright and TypeScript test framework for an online shop: page objects, REST, GraphQL and database helpers, and a local demo shop to run against.",
   "author": "Orkhan Baghirov",
   "license": "MIT",
+  "private": true,
+  "type": "module",
   "repository": {
     "type": "git",
-    "url": "https://github.com/#######"
+    "url": "https://github.com/Orhan-Said/Playwright-e-commerce-TS-Framework.git"
   },
-  "dependencies": {
-    "@faker-js/faker": "^8.4.1",
-    "@playwright/test": "^1.44.1",
-    "@types/crypto-js": "^4.2.2",
-    "@types/node": "^20.12.14",
-    "@typescript-eslint/eslint-plugin": "^6.12.0",
-    "@typescript-eslint/parser": "^6.12.0",
-    "@xray-app/playwright-junit-reporter": "^0.1.2",
-    "crypto-js": "^4.2.0",
-    "dotenv": "^16.4.5",
-    "eslint-plugin-playwright": "^1.6.2",
-    "fs-extra": "^10.0.0",
-    "lodash": "^4.17.21",
-    "tsconfig-paths": "^3.10.1",
-    "typescript": "^5.4.5"
+  "engines": {
+    "node": ">=22.13"
   },
   "scripts": {
-    "test-ui": "npx playwright test --ui --headed",
-    "test-headless": "npx playwright test --ui"
+    "shop": "node demo-shop/server.js",
+    "test": "playwright test",
+    "test:headed": "playwright test --project=chromium --headed",
+    "test:ui": "playwright test --ui",
+    "report": "playwright show-report",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "tsc --noEmit",
+    "encrypt": "node scripts/encrypt.js",
+    "measure": "node scripts/measure-workers.js"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@faker-js/faker": "^10.6.0",
+    "@playwright/test": "^1.65.2",
+    "@types/crypto-js": "^4.2.2",
+    "@types/node": "^24.19.4",
+    "crypto-js": "^4.2.0",
+    "dotenv": "^18.0.10",
+    "eslint": "^10.16.0",
+    "eslint-plugin-playwright": "^2.12.2",
+    "globals": "^17.15.0",
+    "graphql": "^17.1.0",
+    "prettier": "^3.10.2",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.75.0"
   }
 }
