@@ -1,0 +1,6 @@
+node_modules/
+playwright-report/
+test-results/
+timings/
+package-lock.json
+demo-shop/.data/

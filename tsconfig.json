@@ -1,12 +1,26 @@
 {
   "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
     "esModuleInterop": true,
-    "baseUrl": ".",
-    "lib": ["dom", "ES2022"],
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "types": ["node"],
     "paths": {
-      "@tests/*": ["e2e/*"],
-      "@pages/*": ["PageObjects/*"],
-      "@helpers/*": ["Helpers/*"]
+      "@tests/*": ["./e2e/*"],
+      "@pages/*": ["./PageObjects/*"],
+      "@helpers/*": ["./Helpers/*"],
+      "@testdata/*": ["./TestData/*"],
+      "@datatypes/*": ["./EnumsAndDatatypes/*"]
     }
-  }
+  },
+  "include": ["**/*.ts"],
+  "exclude": ["node_modules", "playwright-report", "test-results"]
 }
